@@ -8,8 +8,8 @@ ARG AGORA_SDK_URL=https://download.agora.io/sdk/release/agora_rtc_sdk_x86_64-lin
 ARG AGORA_SDK_SHA256=66f8a30dc75bb4f50a0597b52445c2b197bbc1970cd632262a24cdffe39b9130
 # Renovate updates the tag and the go2rtc_linux_amd64 digest together.
 # renovate: datasource=github-release-attachments depName=AlexxIT/go2rtc
-ARG GO2RTC_VERSION=v1.9.15
-ARG GO2RTC_SHA256=20b46c6910734cb05ecefb234066f36868ff19b42ba1418a7a32e13a3e035712
+ARG GO2RTC_VERSION=v1.10.0
+ARG GO2RTC_SHA256=4446615151954aa0dd107f69f93cbc643058d891c685c02ac93c385c67c5b922
 RUN test "$TARGETARCH" = amd64 && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl unzip \
     && rm -rf /var/lib/apt/lists/*

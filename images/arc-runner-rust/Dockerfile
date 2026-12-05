@@ -7,7 +7,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ARG RUSTUP_VERSION=1.29.3
 # Keep in step with rust-toolchain.toml in the Rust repos; a different channel still works, rustup downloads it per job.
 # renovate: datasource=github-releases depName=rust-lang/rust
-ARG RUST_VERSION=1.100.0
+ARG RUST_VERSION=1.100.1
 # Bump SCCACHE_SHA256 by hand from the release's .tar.gz.sha256 asset; the build fails until it matches.
 ARG SCCACHE_SHA256=c9f6c5a3ae84d9da0956b28c357a365827bda33f3383647fc0b67484c74a5ea9
 # renovate: datasource=github-releases depName=mozilla/sccache extractVersion=^v(?<version>.+)$
