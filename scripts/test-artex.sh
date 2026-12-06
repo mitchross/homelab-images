@@ -24,10 +24,10 @@ docker network create "$net" > /dev/null
 docker run -d --name "$pg" --network "$net" \
   -e POSTGRES_USER=artex -e POSTGRES_PASSWORD=artex-ci -e POSTGRES_DB=artex "$postgres_image" > /dev/null
 for _ in $(seq 60); do
-  docker exec "$pg" pg_isready -U artex -d artex > /dev/null 2>&1 && break
+  docker exec "$pg" pg_isready -h 127.0.0.1 -U artex -d artex > /dev/null 2>&1 && break
   sleep 1
 done
-docker exec "$pg" pg_isready -U artex -d artex
+docker exec "$pg" pg_isready -h 127.0.0.1 -U artex -d artex
 
 cap_args=(--cap-drop ALL)
 for cap in "${caps[@]}"; do cap_args+=(--cap-add "$cap"); done
