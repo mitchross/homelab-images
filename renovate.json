@@ -98,9 +98,10 @@
       "description": "ARTEX runs database migrations on start: review each release, never automerge.",
       "matchDepNames": ["artex-upstream"],
       "groupName": "artex upstream",
+      "dependencyDashboardApproval": true,
       "automerge": false,
       "prBodyNotes": [
-        "Also set images/artex/SOURCE_REF to the commit of tag v<VERSION> (`git ls-remote https://github.com/BaaRai/ARTEX.git 'refs/tags/v<VERSION>^{}'`); the pin check fails until it matches. After the image publishes, bump the talos deployment with the digest from the main run summary."
+        "Also set images/artex/SOURCE_REF to the commit of tag v<VERSION> (`git ls-remote https://github.com/BaaRai/ARTEX.git 'refs/tags/v<VERSION>^{}'`) and sync images/artex/BASE_IMAGES with upstream's Dockerfile; the pin check fails until both match. After the image publishes, bump the talos deployment with the digest from the main run summary."
       ]
     },
     {

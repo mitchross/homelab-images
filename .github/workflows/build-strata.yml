@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: strata-image-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 env:
   IMAGE: ghcr.io/mitchross/strata
   IMAGE_DIR: images/strata
@@ -108,8 +108,8 @@ jobs:
             BUILD_VISION=1
             STRATA_COMMIT=${{ steps.meta.outputs.source_ref }}
             STRATA_VERSION=${{ steps.meta.outputs.tag }}
-          cache-from: type=gha,scope=strata
-          cache-to: type=gha,scope=strata,mode=max
+          cache-from: type=registry,ref=ghcr.io/mitchross/strata:buildcache
+          cache-to: ${{ steps.meta.outputs.publish == 'true' && 'type=registry,ref=ghcr.io/mitchross/strata:buildcache,mode=max,image-manifest=true,oci-mediatypes=true' || '' }}
       - name: Report image digest
         if: steps.meta.outputs.publish == 'true' || steps.exists.outputs.exists == 'true'
         env:

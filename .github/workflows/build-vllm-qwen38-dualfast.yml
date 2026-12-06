@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: vllm-qwen38-dualfast-image-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   build:
     runs-on: ubuntu-26.04
@@ -38,7 +38,7 @@ jobs:
           load: true
           tags: ghcr.io/mitchross/vllm-qwen38-dualfast:${{ env.VERSION }}
           cache-from: type=gha,scope=vllm-qwen38-dualfast
-          cache-to: type=gha,scope=vllm-qwen38-dualfast,mode=min
+          cache-to: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'type=gha,scope=vllm-qwen38-dualfast,mode=min' || '' }}
       - name: Test as runtime user with fresh storage
         env:
           IMAGE: ghcr.io/mitchross/vllm-qwen38-dualfast:${{ env.VERSION }}
