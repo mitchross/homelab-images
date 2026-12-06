@@ -82,6 +82,14 @@ jobs:
           [[ "$(grep -c -- '-DSTRATA_PORTABLE=ON' strata-src/tools/docker/Dockerfile.src)" -eq 2 ]]
           if grep -q -- '-DSTRATA_PORTABLE=OFF' strata-src/tools/docker/Dockerfile.src; then exit 1; fi
           grep -q -- '-DSTRATA_VISION_CUDA=ON -DSTRATA_PORTABLE=ON' strata-src/tools/docker/Dockerfile.src
+          # Upstream Dockerfile.src@209be8e omits INSTALL_RPATH, so package_engine.py's elf_check.py rejects CUDA's build-machine RUNPATH.
+          if ! grep -q 'CMAKE_INSTALL_RPATH' strata-src/tools/docker/Dockerfile.src; then
+            sed -i \
+              -e "s|-DSTRATA_PORTABLE=ON -DSTRATA_Q6K_EXPERTS=ON|-DSTRATA_PORTABLE=ON -DSTRATA_Q6K_EXPERTS=ON -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_SKIP_BUILD_RPATH=OFF '-DCMAKE_INSTALL_RPATH=\$ORIGIN'|" \
+              -e "s|-DSTRATA_VISION_CUDA=ON -DSTRATA_PORTABLE=ON|-DSTRATA_VISION_CUDA=ON -DSTRATA_PORTABLE=ON -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_SKIP_BUILD_RPATH=OFF '-DCMAKE_INSTALL_RPATH=\$ORIGIN'|" \
+              strata-src/tools/docker/Dockerfile.src
+            [[ "$(grep -c 'CMAKE_INSTALL_RPATH=\$ORIGIN' strata-src/tools/docker/Dockerfile.src)" -eq 2 ]]
+          fi
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         if: steps.meta.outputs.publish == 'true' && steps.exists.outputs.exists != 'true'
         with:
