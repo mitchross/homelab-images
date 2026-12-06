@@ -29,8 +29,8 @@ It checks session rotation, restart recovery, Secret updates, token rejection, a
 The test uses UID 1000, an empty home, and a read-only root filesystem.
 It does not contact a camera or prove account authentication.
 
-The workflow builds and tests before publishing an immutable revision tag.
-Copy the published digest from its job summary for deployment review.
+The workflow builds and tests before publishing an immutable `sha-<commit>-<run>-<attempt>` tag.
+On `main` it also moves `<VERSION>` (from [VERSION](VERSION)) and `main`. Copy the published `<VERSION>@sha256:<digest>` from the job summary for deployment review.
 
 ## Runtime contract
 
