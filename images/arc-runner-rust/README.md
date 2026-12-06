@@ -47,7 +47,7 @@ Deployment lives in `my-apps/development/arc-runners` of mitchross/talos-argocd-
 Renovate opens PRs for the base image digest, rustup, Rust and sccache.
 On a sccache PR (always its own PR), copy the new SHA256 from the release's `sccache-v<version>-x86_64-unknown-linux-musl.tar.gz.sha256` asset into `SCCACHE_SHA256`. The build fails until it matches.
 Bump `RUST_VERSION` together with `rust-toolchain.toml` in the Rust repos, or those jobs download their own toolchain.
-Every push publishes a `sha-` tag; `main` also moves `ghcr.io/mitchross/arc-runner-rust:main`. Pin the scale set by digest. Roll back by pinning the previous digest.
+Every push publishes a `sha-` tag; `main` also moves `ghcr.io/mitchross/arc-runner-rust:<runner-version>` (matching the `actions-runner` base tag in `Dockerfile`) and `ghcr.io/mitchross/arc-runner-rust:main`. Pin the scale set to `<runner-version>@sha256:<digest>`. Roll back by pinning the previous tag and digest.
 
 ## Limits
 

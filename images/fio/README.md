@@ -23,7 +23,7 @@ The test runs as UID 65532 with a read-only root filesystem and an empty `/tmp`.
 It prints `fio --version` and runs a 4 MiB random-write job, then checks that `jq` parses the JSON result.
 
 The workflow builds and tests before publishing an immutable `sha-<commit>-<run>-<attempt>` tag.
-On `main` it also moves the `main` tag. Copy the digest from the job summary for deployment review.
+On `main` it also moves `<fio-version>` (matching `FIO_VERSION` in `Dockerfile`, without the Debian revision) and `main`. Copy the published `<fio-version>@sha256:<digest>` from the job summary for deployment review.
 
 ## Runtime contract
 

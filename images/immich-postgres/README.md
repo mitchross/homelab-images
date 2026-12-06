@@ -25,7 +25,7 @@ The build compiles VectorChord with Rust and takes about three minutes.
 The test runs as UID 999 with an empty data volume. It creates the `vchord` extension, builds a `vchordrq` index with the options Immich uses, and runs a nearest-neighbour query.
 
 The workflow builds and tests before publishing an immutable `sha-<commit>-<run>-<attempt>` tag.
-On `main` it also moves the `main` tag. Copy the digest from the job summary for deployment review.
+On `main` it also moves `<postgres-tag>` (matching the `postgres` base tag in `Dockerfile`) and `main`. Copy the published `<postgres-tag>@sha256:<digest>` from the job summary for deployment review.
 
 ## Runtime contract
 
