@@ -19,9 +19,7 @@ WORKDIR /app/ui/apps/chat
 COPY --from=source /src/ui/apps/chat/package.json /src/ui/apps/chat/package-lock.json ./
 RUN npm ci
 COPY --from=source /src/ui/apps/chat/ ./
-COPY --from=source /src/ui/lib/ui/package.json /app/ui/lib/ui/package.json
-COPY --from=source /src/ui/lib/ui/src/lib/ /app/ui/lib/ui/src/lib/
-COPY --from=source /src/ui/lib/voice/src/ /app/ui/lib/voice/src/
+COPY --from=source /src/ui/lib/ /app/ui/lib/
 RUN LLAMA_BUILD_NUMBER="b$LLAMA_BUILD_NUMBER" npm run build
 
 FROM nvidia/cuda:13.5.0-devel-ubuntu24.04@sha256:d3fa71793540a2b76ab227ee00016e754da2758b7a51b49bc8a72543af5a8bc2 AS build
