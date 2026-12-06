@@ -1,22 +1,20 @@
 name: Build Hermes agent image
 on:
   pull_request:
-    paths: ['images/hermes-dev/**', 'scripts/**', '.github/workflows/build-hermes-dev.yml']
+    paths: ['images/hermes-dev/**', 'scripts/test-hermes.sh', '.github/workflows/build-hermes-dev.yml']
   push:
-    paths: ['images/hermes-dev/**', 'scripts/**', '.github/workflows/build-hermes-dev.yml']
+    branches: [main]
+    paths: ['images/hermes-dev/**', 'scripts/test-hermes.sh', '.github/workflows/build-hermes-dev.yml']
   workflow_dispatch:
-  schedule:
-    - cron: "17 5 * * 1"
 permissions:
   contents: read
 concurrency:
   group: hermes-image-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 env:
   IMAGE: ghcr.io/mitchross/hermes-dev:sha-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 jobs:
   build:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
@@ -30,34 +28,30 @@ jobs:
           [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected Hermes base tag: '$version'"; exit 1; }
           printf 'VERSION=%s\n' "$version" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        if: github.event_name != 'pull_request'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       # No layer cache: a clean build takes about a minute, uploading the cache took three.
-      # The sha tag goes straight to the registry; the version tag and `main` move only after the test passes.
+      # Build locally, test first, then push only from main so broken builds never hit GHCR.
       - name: Build
-        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: images/hermes-dev
           platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
-          load: ${{ github.event_name == 'pull_request' }}
+          load: true
           tags: ${{ env.IMAGE }}
       - name: Test as runtime user with fresh storage
         run: bash scripts/test-hermes.sh "$IMAGE"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish tested revision
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            docker buildx imagetools create \
-              -t "ghcr.io/mitchross/hermes-dev:${VERSION}" \
-              -t ghcr.io/mitchross/hermes-dev:main \
-              "$IMAGE"
-            echo "Published: \`ghcr.io/mitchross/hermes-dev:${VERSION}@${{ steps.build.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Published: \`${IMAGE%%:*}@${{ steps.build.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          docker push "$IMAGE"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          docker tag "$IMAGE" "ghcr.io/mitchross/hermes-dev:${VERSION}"
+          docker tag "$IMAGE" ghcr.io/mitchross/hermes-dev:main
+          docker push "ghcr.io/mitchross/hermes-dev:${VERSION}"
+          docker push ghcr.io/mitchross/hermes-dev:main
+          echo "Published: \`ghcr.io/mitchross/hermes-dev:${VERSION}@${digest#*@}\`" >> "$GITHUB_STEP_SUMMARY"
