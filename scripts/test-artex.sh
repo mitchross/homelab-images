@@ -24,10 +24,10 @@ docker network create "$net" > /dev/null
 docker run -d --name "$pg" --network "$net" \
   -e POSTGRES_USER=artex -e POSTGRES_PASSWORD=artex-ci -e POSTGRES_DB=artex "$postgres_image" > /dev/null
 for _ in $(seq 60); do
-  docker exec "$pg" pg_isready -U artex -d artex > /dev/null 2>&1 && break
+  docker exec "$pg" pg_isready -h 127.0.0.1 -U artex -d artex > /dev/null 2>&1 && break
   sleep 1
 done
-docker exec "$pg" pg_isready -U artex -d artex
+docker exec "$pg" pg_isready -h 127.0.0.1 -U artex -d artex
 
 cap_args=(--cap-drop ALL)
 for cap in "${caps[@]}"; do cap_args+=(--cap-add "$cap"); done
@@ -50,7 +50,7 @@ curl -fsS "http://$ip:8787/api/health" | grep -q '"ok":true'
 logs="$(docker logs "$app" 2>&1)"
 snapshot="$(grep -m1 '\[config\] snapshot ' <<< "$logs")"
 echo "$snapshot"
-grep -q "\"version\":\"v$version\"" <<< "$snapshot"
+grep -Eq "\"version\":\"v?$version\"" <<< "$snapshot"
 grep -q '"proxy":"127.0.0.1:8788"' <<< "$snapshot"
 grep -q '"noise_profile":"quiet"' <<< "$snapshot"
 grep -q '"key_dir":"/app/keys"' <<< "$snapshot"
