@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Official Hermes Agent plus the coding agents and cluster CLIs its skills call.
-FROM docker.io/nousresearch/hermes-agent:v0.23.4@sha256:ef0650d523ee1b5ab32c779acabc446d9936869a9932591553688a62bcf0c42f
+FROM docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_VERSION=2.1.332
+ARG CLAUDE_VERSION=2.1.337
 # renovate: datasource=npm depName=@openai/codex
-ARG CODEX_VERSION=0.172.0
+ARG CODEX_VERSION=0.174.0
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
-ARG GH_VERSION=2.105.0
+ARG GH_VERSION=2.106.1
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)$
 ARG KUBECTL_VERSION=1.37.3
 # Downloads are checked against each release's published checksums.
@@ -34,7 +34,7 @@ ARG PYTEST_VERSION=9.2.0
 # renovate: datasource=github-tags depName=rust-lang/rustup
 ARG RUSTUP_VERSION=1.29.3
 # renovate: datasource=github-releases depName=rust-lang/rust
-ARG RUST_VERSION=1.100.0
+ARG RUST_VERSION=1.100.1
 # /opt/agents/bin goes first so the pinned CLIs win over anything on the data volume.
 # Rust toolchains are read-only in the image; cargo's registry cache lives on the volume.
 ENV PATH=/opt/agents/bin:/opt/rust/cargo/bin:/usr/local/go/bin:${PATH} \
