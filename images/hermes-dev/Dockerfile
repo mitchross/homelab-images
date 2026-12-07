@@ -19,10 +19,10 @@ ARG OMNICTL_VERSION=1.14.2
 ARG TALOSCTL_VERSION=1.14.7
 # hubble reads flows from the cluster's hubble-relay; keep it near the Cilium release.
 # renovate: datasource=github-releases depName=cilium/hubble extractVersion=^v(?<version>.+)$
-ARG HUBBLE_VERSION=1.20.4
+ARG HUBBLE_VERSION=1.20.5
 # helm and kustomize render charts and overlays for GitOps PRs; bun runs the JS repos' installs and tests.
 # renovate: datasource=github-releases depName=helm/helm extractVersion=^v(?<version>.+)$
-ARG HELM_VERSION=4.3.2
+ARG HELM_VERSION=4.3.3
 # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/v(?<version>.+)$
 ARG KUSTOMIZE_VERSION=5.8.3
 # renovate: datasource=github-releases depName=oven-sh/bun extractVersion=^bun-v(?<version>.+)$
