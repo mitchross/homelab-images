@@ -6,11 +6,34 @@ Add a program Hermes needs again to the Dockerfile. A tool installed on the volu
 
 ```mermaid
 flowchart LR
-    App[Hermes Desktop or browser] --> HTTPS[HTTPS gateway] --> Dash[Dashboard :9119]
-    Dash --> Gateway[Hermes gateway]
-    Gateway --> Claude[claude -p] & Codex[codex exec] & Kubectl[kubectl, read-only]
-    Gateway --> Data[(/opt/data volume)]
-    Secrets[1Password → ESO] --> Gateway
+    subgraph Clients["Thin Clients"]
+        Desktop["Hermes Desktop (Mac / CachyOS)"]
+        Mobile["Conduit Mobile (VPN)"]
+    end
+
+    subgraph Pod["hermes-dev Container"]
+        Dash["Dashboard :9119"] --> Gateway["Hermes Gateway (default + codex-reviewer + Qwen Lab)"]
+        Gateway --> CLIs["claude -p · codex exec · agy -p · kubectl / talosctl / omnictl / hubble"]
+    end
+
+    subgraph Cluster["Cluster Services"]
+        Data[("/opt/data PVC")]
+        Hindsight[("Hindsight DB")]
+        VLLM["vLLM (local Qwen4)"]
+        Secrets["1Password -> ESO"]
+    end
+
+    subgraph Peers["Tier 2 LAN Peer Spokes (:8642)"]
+        Mac["Mac Peer (Xcode / iOS)"]
+        Cachy["CachyOS Peer (Linux / ROCm)"]
+    end
+
+    Desktop & Mobile --> HTTPS["HTTPS Gateway"] --> Dash
+    Gateway <--> Data
+    Gateway <--> Hindsight
+    Gateway --> VLLM
+    Secrets --> Gateway
+    Gateway <-->|"Bearer key over :8642"| Mac & Cachy
 ```
 
 ## What is installed
@@ -18,7 +41,7 @@ flowchart LR
 | Component | Purpose |
 | --- | --- |
 | Official Hermes Agent base | Gateway, dashboard, s6 supervision, Node 26, Python |
-| Claude Code, Codex | Coding agents that Hermes drives through its `claude-code` and `codex` skills |
+| Claude Code, Codex, Antigravity CLI (`agy`) | Coding agents that Hermes drives through its `claude-code`, `codex`, and `antigravity-cli` skills |
 | kubectl, helm, kustomize, omnictl, talosctl, hubble, GitHub CLI, git, tmux, jq, ssh | Cluster and Omni checks, chart and overlay rendering for GitOps pull requests, network flows (`hubble observe --server hubble-relay.kube-system.svc:80`), pull requests, interactive agent sessions |
 | aiortc venv at `/opt/conduit-watch-audio` | Apple Watch live voice for the Conduit plugin. Point `CONDUIT_WATCH_AUDIO_ENV` at it. Keep `AIORTC_VERSION` equal to the plugin's pin, or the plugin treats the venv as stale |
 | Rust (rustup, clippy, rustfmt), Go, bun, build-essential, pkg-config, OpenSSL headers, protoc with the protobuf well-known types, pytest | Build and test the owner's Rust, Go, Node and Python repos; Node and Python come with the base |
@@ -62,6 +85,8 @@ Remove this bridge and its lock marker when upstream ships equivalent configurat
 | `/opt/data` | Persistent volume. Everything Hermes writes lives here. |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Environment. From `claude setup-token` on a workstation, stored in 1Password. Gives `claude -p` your Claude subscription. |
 | Codex login | Run `codex login --device-auth` once inside the container. The login stays in `/opt/data/.codex`. |
+| Antigravity CLI login | Run `agy` once inside the container and complete the printed Google sign-in URL. State stays in `/opt/data/.gemini` (symlinked into `$HOME/.gemini`). |
+| Peer spoke keys | `HERMES_PEER_MAC_KEY` and `HERMES_PEER_CACHY_KEY` in the environment (via ESO) for `hermes peer` handoffs to Mac and CachyOS spokes. |
 | Dashboard login | `HERMES_DASHBOARD_BASIC_AUTH_USERNAME`, `_PASSWORD`, `_SECRET` in the environment. |
 | Model | `OPENAI_BASE_URL` style custom endpoint or `config.yaml` on the volume. |
 
@@ -75,6 +100,6 @@ Every push to `main` publishes `ghcr.io/mitchross/hermes-dev:<hermes-version>` (
 
 ## Limits
 
-- No Docker or image builds, no Android SDK, no Xcode. iOS and Expo native builds need the Mac.
+- No Docker or image builds, no Android SDK, no Xcode. Native iOS and Expo builds delegate to the Mac peer spoke over `:8642`.
 - No Pi, no browser. This image supports Hermes-driven automation.
 - `kubectl`, `omnictl` and `talosctl` have no credentials in the image. The cluster deployment mounts a read-only kubeconfig and an Omni service-account key.
