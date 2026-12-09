@@ -7,6 +7,10 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ARG CLAUDE_VERSION=2.1.337
 # renovate: datasource=npm depName=@openai/codex
 ARG CODEX_VERSION=0.174.0
+# Antigravity CLI ships via its GCS release manifest (no npm or GitHub release).
+ARG AGY_VERSION=1.5.27
+ARG AGY_URL=https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/linux-x64/cli_linux_x64.tar.gz
+ARG AGY_SHA512=10e4b681c388e020d56f25e07c1838d5dee2a23a57b2cd36bc354c02a58d212b6cbc3b0b7e713c8acd697ac1e74317abbd60aeebb6351ae21c3a158c7ecef8be
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
 ARG GH_VERSION=2.106.1
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)$
@@ -94,6 +98,11 @@ RUN npm install --global --prefix /opt/agents --allow-scripts=@anthropic-ai/clau
       "@anthropic-ai/claude-code@$CLAUDE_VERSION" \
       "@openai/codex@$CODEX_VERSION" \
     && npm cache clean --force \
+    && curl -fsSL "${AGY_URL}" -o /tmp/agy.tgz \
+    && echo "${AGY_SHA512}  /tmp/agy.tgz" | sha512sum -c - \
+    && tar -C /tmp -xzf /tmp/agy.tgz antigravity \
+    && install -m 0755 /tmp/antigravity /opt/agents/bin/agy \
+    && rm -f /tmp/agy.tgz /tmp/antigravity \
     && chmod -R a+rX /opt/agents
 # python3 on PATH is the Hermes venv (no pip); pytest adds only iniconfig and pluggy to it.
 RUN /usr/local/bin/python3 -m pip --python /opt/hermes/.venv/bin/python install --no-cache-dir "pytest==${PYTEST_VERSION}"
@@ -108,5 +117,5 @@ RUN chmod 0755 /usr/local/bin/hermes-image-smoke \
     && HOME=/tmp/smoke-home setpriv --reuid=10000 --regid=10000 --clear-groups /usr/local/bin/hermes-image-smoke \
     && rm -rf /tmp/smoke-home
 LABEL org.opencontainers.image.source="https://github.com/mitchross/homelab-images" \
-      org.opencontainers.image.description="Hermes Agent with Claude Code, Codex, Rust, Go, bun, kubectl, helm, kustomize, omnictl, talosctl, hubble, gh and tmux"
+      org.opencontainers.image.description="Hermes Agent with Claude Code, Codex, Antigravity CLI, Rust, Go, bun, kubectl, helm, kustomize, omnictl, talosctl, hubble, gh and tmux"
 # Stay root: s6-overlay bootstraps as root and drops the gateway to uid 10000 itself.
