@@ -94,7 +94,7 @@ Deployment manifests live in `my-apps/development/hermes` of mitchross/talos-arg
 
 ## Updates and rollback
 
-Renovate opens pull requests for the base image digest, the npm CLIs, `gh`, Go and the Rust toolchain. The build checks every download against the release's published checksums.
+Renovate opens pull requests for the base image digest, the npm CLIs, `gh`, Go and the Rust toolchain. A weekly workflow (`.github/workflows/bump-agy.yml`) opens pull requests for Antigravity CLI (`agy`) from its official release manifest. The build checks every download against the release's published checksums.
 `omnictl`, `talosctl` and `kubectl` arrive as one "cluster CLIs" PR. Merge it only after the Omni server, Talos and Kubernetes run those versions.
 Every push to `main` publishes `ghcr.io/mitchross/hermes-dev:<hermes-version>` (matching the `FROM` base tag in `Dockerfile`), `ghcr.io/mitchross/hermes-dev:main`, and a `sha-` tag. Pin the deployment to `<hermes-version>@sha256:<digest>`. Roll back by pinning the previous tag and digest.
 
