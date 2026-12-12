@@ -14,13 +14,13 @@ ARG AGY_SHA512=de52a594377781005cf96e28736e15f9e198abec6c473a366ada3c96072798d37
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
 ARG GH_VERSION=2.106.1
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)$
-ARG KUBECTL_VERSION=1.37.3
+ARG KUBECTL_VERSION=1.37.4
 # Downloads are checked against each release's published checksums.
 # omnictl must match the Omni server release; talosctl follows the cluster's Talos version.
 # renovate: datasource=github-releases depName=siderolabs/omni extractVersion=^v(?<version>.+)$
 ARG OMNICTL_VERSION=1.14.2
 # renovate: datasource=github-releases depName=siderolabs/talos extractVersion=^v(?<version>.+)$
-ARG TALOSCTL_VERSION=1.14.7
+ARG TALOSCTL_VERSION=1.14.8
 # hubble reads flows from the cluster's hubble-relay; keep it near the Cilium release.
 # renovate: datasource=github-releases depName=cilium/hubble extractVersion=^v(?<version>.+)$
 ARG HUBBLE_VERSION=1.20.5
