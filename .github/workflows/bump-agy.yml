@@ -1,0 +1,65 @@
+name: Bump Antigravity CLI (agy)
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: bump-agy
+  cancel-in-progress: false
+jobs:
+  bump:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check latest linux_amd64 manifest
+        id: check
+        run: |
+          manifest=$(curl -fsSL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json)
+          ver=$(printf '%s' "$manifest" | jq -er '.version')
+          url=$(printf '%s' "$manifest" | jq -er '.url')
+          sha=$(printf '%s' "$manifest" | jq -er '.sha512')
+          [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unexpected version: $ver" >&2; exit 1; }
+          [[ "$url" =~ ^https://storage\.googleapis\.com/antigravity-public/antigravity-cli/ ]] || { echo "Unexpected url: $url" >&2; exit 1; }
+          [[ "$sha" =~ ^[0-9a-f]{128}$ ]] || { echo "Unexpected sha512: $sha" >&2; exit 1; }
+          cur=$(sed -nE 's/^ARG AGY_VERSION=(.+)$/\1/p' images/hermes-dev/Dockerfile)
+          echo "current=$cur" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          if [ "$cur" = "$ver" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - "$ver" "$url" "$sha" <<'PY'
+          import re, sys
+          from pathlib import Path
+          ver, url, sha = sys.argv[1:4]
+          path = Path("images/hermes-dev/Dockerfile")
+          text = path.read_text()
+          text, n1 = re.subn(r'^ARG AGY_VERSION=.*$', f'ARG AGY_VERSION={ver}', text, count=1, flags=re.M)
+          text, n2 = re.subn(r'^ARG AGY_URL=.*$', f'ARG AGY_URL={url}', text, count=1, flags=re.M)
+          text, n3 = re.subn(r'^ARG AGY_SHA512=.*$', f'ARG AGY_SHA512={sha}', text, count=1, flags=re.M)
+          assert (n1, n2, n3) == (1, 1, 1), (n1, n2, n3)
+          path.write_text(text)
+          PY
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open or update pull request
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUR: ${{ steps.check.outputs.current }}
+          VER: ${{ steps.check.outputs.version }}
+        run: |
+          branch="chore/bump-agy-${VER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add images/hermes-dev/Dockerfile
+          git commit -m "chore(hermes-dev): bump agy to ${VER}"
+          git push -u origin "$branch" --force-with-lease
+          if ! gh pr list --head "$branch" --state open --json number -q '.[0].number' | grep -q .; then
+            gh pr create --head "$branch" \
+              --title "chore(hermes-dev): bump agy from ${CUR} to ${VER}" \
+              --body "Automated weekly bump of pinned Antigravity CLI (\`agy\`) from the official \`linux_amd64.json\` release manifest (\`${CUR}\` -> \`${VER}\`, SHA-512 verified)."
+          fi
