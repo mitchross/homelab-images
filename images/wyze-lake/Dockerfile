@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-FROM python:3.15.2-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c AS sdk
+FROM python:3.15.3-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS sdk
 ARG TARGETARCH
 ARG AGORA_PYTHON_VERSION=2.4.9
 ARG AGORA_PYTHON_URL=https://files.pythonhosted.org/packages/33/4d/715e0c325e42ff20484729c1503ac5d89097d31abd2b9db27f48bcac6eec/agora_python_server_sdk-2.4.9.tar.gz
@@ -28,7 +28,7 @@ RUN curl -fsSL "https://github.com/AlexxIT/go2rtc/releases/download/${GO2RTC_VER
     && echo "${GO2RTC_SHA256}  /usr/local/bin/go2rtc" | sha256sum -c - \
     && chmod 0755 /usr/local/bin/go2rtc
 
-FROM python:3.15.2-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c AS runtime
+FROM python:3.15.3-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS runtime
 ARG FFMPEG_VERSION=7:5.1.9-0+deb12u1
 ARG TINI_VERSION=0.19.0-1+b3
 RUN apt-get update \

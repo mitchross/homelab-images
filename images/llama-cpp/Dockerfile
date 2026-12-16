@@ -3,7 +3,7 @@
 ARG LLAMA_COMMIT
 ARG LLAMA_BUILD_NUMBER
 
-FROM node:26.14.0-trixie@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a AS source
+FROM node:26.15.0-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS source
 ARG LLAMA_COMMIT
 WORKDIR /src
 RUN test -n "$LLAMA_COMMIT" \
@@ -13,7 +13,7 @@ RUN test -n "$LLAMA_COMMIT" \
     && test "$(git rev-parse HEAD)" = "$LLAMA_COMMIT"
 
 # The chat UI is built from source so the build never downloads prebuilt assets.
-FROM node:26.14.0-trixie@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a AS web
+FROM node:26.15.0-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS web
 ARG LLAMA_BUILD_NUMBER
 WORKDIR /app/ui/apps/chat
 COPY --from=source /src/ui/apps/chat/package.json /src/ui/apps/chat/package-lock.json ./
@@ -22,7 +22,7 @@ COPY --from=source /src/ui/apps/chat/ ./
 COPY --from=source /src/ui/lib/ /app/ui/lib/
 RUN LLAMA_BUILD_NUMBER="b$LLAMA_BUILD_NUMBER" npm run build
 
-FROM nvidia/cuda:13.5.0-devel-ubuntu24.04@sha256:d3fa71793540a2b76ab227ee00016e754da2758b7a51b49bc8a72543af5a8bc2 AS build
+FROM nvidia/cuda:13.5.1-devel-ubuntu24.04@sha256:eb219cfc50a7073426a21de46fdd8756394ca71ed115b6a33963536ceb199971 AS build
 ARG LLAMA_COMMIT
 ARG LLAMA_BUILD_NUMBER
 RUN apt-get update \
@@ -47,7 +47,7 @@ RUN mkdir -p /out \
     && find build -name '*.so*' -exec cp -P {} /out/ \; \
     && cp build/bin/llama-server build/bin/llama-cli build/bin/llama-bench /out/
 
-FROM nvidia/cuda:13.5.0-runtime-ubuntu24.04@sha256:ba4d4e8475ced890fb26f9661daf8dae7cce9827613682eb8b8379c5ecd94eba
+FROM nvidia/cuda:13.5.1-runtime-ubuntu24.04@sha256:3cc4d3a61405857af7a8454514808b8b7b54ff5382a0aeab99eeabe1b2512b5e
 ARG LLAMA_COMMIT
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libgomp1 libssl3t64 curl ca-certificates \
