@@ -29,7 +29,7 @@ Find deployment manifests in [talos-argocd-proxmox](https://github.com/mitchross
 
 | File | Content |
 | --- | --- |
-| `SOURCE_REF` | Full 40-character commit of the upstream tag |
+| `SOURCE_REF` | Full 40-character commit of the upstream tag, a space, then the tag, e.g. `<commit> b12611` |
 | `VERSION` | Image tag: `b<build>-sm86`, e.g. `b12611-sm86` |
 
 The workflow checks that tag `b<build>` points at `SOURCE_REF` and that it contains #32704.
@@ -43,9 +43,10 @@ Pull requests build and test the image but do not push. A push to `main` publish
 Local build and test, from the repository root:
 
 ```sh
+read -r commit tag < images/llama-cpp/SOURCE_REF
 docker build --platform linux/amd64 -t llama-cpp:local \
-  --build-arg LLAMA_COMMIT="$(<images/llama-cpp/SOURCE_REF)" --build-arg LLAMA_BUILD_NUMBER=12611 images/llama-cpp
-bash scripts/test-llama-cpp.sh llama-cpp:local 12611
+  --build-arg LLAMA_COMMIT="$commit" --build-arg LLAMA_BUILD_NUMBER="${tag#b}" images/llama-cpp
+bash scripts/test-llama-cpp.sh llama-cpp:local "${tag#b}"
 ```
 
 The test runs as UID 65532 with a read-only root and an empty home. CI has no GPU, so it checks `--version`,
@@ -64,10 +65,9 @@ the driver's `libcuda.so.1`. On a GPU node, `llama-server --list-devices` should
 
 ## Update
 
-1. Pick a release tag `b<N>` and get its commit: `gh api repos/ggml-org/llama.cpp/git/ref/tags/b<N> --jq .object.sha`.
-2. Set `SOURCE_REF` to that commit and `VERSION` to `b<N>-sm86`. Renovate proposes the tag on approval.
-3. Open a PR here and wait for the build.
-4. After the owner merges, copy the digest from the `main` run summary into the talos deployment.
+1. Tick llama.cpp in the Renovate dashboard issue. Its PR moves `VERSION` and `SOURCE_REF` together.
+2. Wait for the build.
+3. After the owner merges, copy the digest from the `main` run summary into the talos deployment.
 
 CUDA and Node base digests are proposed by Renovate.
 

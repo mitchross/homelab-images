@@ -66,7 +66,7 @@
       "dependencyDashboardApproval": true,
       "automerge": false,
       "prBodyNotes": [
-        "Also bump images/strata/VERSION in this PR to `<upstream CMakeLists version, padded to four numbers (0.1.57 -> 0.1.57.0)>-<first 7 of the new commit>-sm86` (drop any fifth image-revision number); the pin check fails until it matches. After the image publishes, Renovate opens the digest bump in talos-argocd-proxmox."
+        "Delete images/strata/REVISION if it exists. After the image publishes, Renovate opens the digest bump in talos-argocd-proxmox."
       ]
     },
     {
@@ -74,10 +74,7 @@
       "matchDepNames": ["llama-cpp-upstream"],
       "groupName": "llama.cpp upstream",
       "dependencyDashboardApproval": true,
-      "automerge": false,
-      "prBodyNotes": [
-        "Also set images/llama-cpp/SOURCE_REF to the new tag's commit; the pin check fails until it matches."
-      ]
+      "automerge": false
     },
     {
       "description": "ARTEX runs database migrations on start: review each release, never automerge.",
@@ -86,7 +83,7 @@
       "dependencyDashboardApproval": true,
       "automerge": false,
       "prBodyNotes": [
-        "Also set images/artex/SOURCE_REF to the commit of tag v<VERSION> (`git ls-remote https://github.com/BaaRai/ARTEX.git 'refs/tags/v<VERSION>^{}'`) and sync images/artex/BASE_IMAGES with upstream's Dockerfile; the pin check fails until both match. After the image publishes, bump the talos deployment with the digest from the main run summary."
+        "Sync images/artex/BASE_IMAGES with upstream's Dockerfile; the build fails until they match. After the image publishes, bump the talos deployment with the digest from the main run summary."
       ]
     },
     {
@@ -136,6 +133,26 @@
       "packageNameTemplate": "ggml-org/llama.cpp",
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "regex:^b(?<major>\\d+)$"
+    },
+    {
+      "description": "Move the llama.cpp commit in the same PR as its tag.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^images/llama-cpp/SOURCE_REF$/"],
+      "matchStrings": ["^(?<currentDigest>[0-9a-f]{40}) (?<currentValue>b\\d+)\\s*$"],
+      "depNameTemplate": "llama-cpp-upstream",
+      "packageNameTemplate": "ggml-org/llama.cpp",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "regex:^b(?<major>\\d+)$"
+    },
+    {
+      "description": "Move the ARTEX commit in the same PR as its release.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^images/artex/SOURCE_REF$/"],
+      "matchStrings": ["^(?<currentDigest>[0-9a-f]{40}) (?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s*$"],
+      "depNameTemplate": "artex-upstream",
+      "packageNameTemplate": "BaaRai/ARTEX",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
     },
     {
       "description": "Track the pinned ARTEX release.",

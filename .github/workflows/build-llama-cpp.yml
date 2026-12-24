@@ -32,10 +32,11 @@ jobs:
         run: |
           set -euo pipefail
           version="$(<"$IMAGE_DIR/VERSION")"
-          source_ref="$(<"$IMAGE_DIR/SOURCE_REF")"
+          read -r source_ref source_tag < "$IMAGE_DIR/SOURCE_REF"
           [[ "$version" =~ ^b([0-9]+)-sm86$ ]]
           build="${BASH_REMATCH[1]}"
           [[ "$source_ref" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$source_tag" == "b$build" ]] || { echo "VERSION is b$build, SOURCE_REF is for $source_tag"; exit 1; }
           tag_sha="$(git ls-remote https://github.com/ggml-org/llama.cpp.git "refs/tags/b$build" | cut -f1)"
           [[ "$tag_sha" == "$source_ref" ]] || { echo "tag b$build is $tag_sha, SOURCE_REF is $source_ref"; exit 1; }
           status="$(gh api "repos/ggml-org/llama.cpp/compare/$REQUIRED_COMMIT...$source_ref" --jq .status)"
