@@ -11,7 +11,7 @@ ARG RUST_VERSION=1.100.1
 # Bump SCCACHE_SHA256 by hand from the release's .tar.gz.sha256 asset; the build fails until it matches.
 ARG SCCACHE_SHA256=178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80
 # renovate: datasource=github-releases depName=mozilla/sccache extractVersion=^v(?<version>.+)$
-ARG SCCACHE_VERSION=0.21.0
+ARG SCCACHE_VERSION=0.23.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential cmake pkg-config protobuf-compiler libprotobuf-dev \
     && rm -rf /var/lib/apt/lists/*
