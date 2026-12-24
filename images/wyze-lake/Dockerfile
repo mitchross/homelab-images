@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-FROM python:3.15.3-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS sdk
+FROM python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS sdk
 ARG TARGETARCH
 ARG AGORA_PYTHON_VERSION=2.4.9
 ARG AGORA_PYTHON_URL=https://files.pythonhosted.org/packages/33/4d/715e0c325e42ff20484729c1503ac5d89097d31abd2b9db27f48bcac6eec/agora_python_server_sdk-2.4.9.tar.gz
@@ -8,8 +8,8 @@ ARG AGORA_SDK_URL=https://download.agora.io/sdk/release/agora_rtc_sdk_x86_64-lin
 ARG AGORA_SDK_SHA256=66f8a30dc75bb4f50a0597b52445c2b197bbc1970cd632262a24cdffe39b9130
 # Renovate updates the tag and the go2rtc_linux_amd64 digest together.
 # renovate: datasource=github-release-attachments depName=AlexxIT/go2rtc
-ARG GO2RTC_VERSION=v1.10.0
-ARG GO2RTC_SHA256=4446615151954aa0dd107f69f93cbc643058d891c685c02ac93c385c67c5b922
+ARG GO2RTC_VERSION=v1.11.0
+ARG GO2RTC_SHA256=1929e3f41bbb9dae76e0180a25271f019c66e291aef316e225fd044fbb51686c
 RUN test "$TARGETARCH" = amd64 && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl unzip \
     && rm -rf /var/lib/apt/lists/*
@@ -28,7 +28,7 @@ RUN curl -fsSL "https://github.com/AlexxIT/go2rtc/releases/download/${GO2RTC_VER
     && echo "${GO2RTC_SHA256}  /usr/local/bin/go2rtc" | sha256sum -c - \
     && chmod 0755 /usr/local/bin/go2rtc
 
-FROM python:3.15.3-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS runtime
+FROM python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS runtime
 ARG FFMPEG_VERSION=7:5.1.9-0+deb12u1
 ARG TINI_VERSION=0.19.0-1+b3
 RUN apt-get update \

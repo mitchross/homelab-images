@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # ARC runner for Rust repos: the build tools, Rust toolchain and sccache that CI used to install per job.
-FROM ghcr.io/actions/actions-runner:2.339.0@sha256:10b27a808cadac719f97ba54e0aad3f97de2809fae33a9d7c0e7173147952359
+FROM ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # renovate: datasource=github-tags depName=rust-lang/rustup
-ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_VERSION=1.29.4
 # Keep in step with rust-toolchain.toml in the Rust repos; a different channel still works, rustup downloads it per job.
 # renovate: datasource=github-releases depName=rust-lang/rust
-ARG RUST_VERSION=1.100.1
+ARG RUST_VERSION=1.101.0
 # Bump SCCACHE_SHA256 by hand from the release's .tar.gz.sha256 asset; the build fails until it matches.
 ARG SCCACHE_SHA256=178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80
 # renovate: datasource=github-releases depName=mozilla/sccache extractVersion=^v(?<version>.+)$
