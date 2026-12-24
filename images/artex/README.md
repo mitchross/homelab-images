@@ -20,7 +20,7 @@ Find deployment manifests in [talos-argocd-proxmox](https://github.com/mitchross
 
 | File | Content |
 | --- | --- |
-| `SOURCE_REF` | Full 40-character commit that upstream tag `v<VERSION>` points at |
+| `SOURCE_REF` | Full 40-character commit that upstream tag `v<VERSION>` points at, a space, then the tag |
 | `VERSION` | Upstream release without the `v`, e.g. `0.7.0`. It is also the image tag. |
 | `BASE_IMAGES` | One `image:tag@sha256:<digest>` per external image the upstream `Dockerfile` names |
 
@@ -78,9 +78,8 @@ It does not call a model or run a task.
 
 ## Update
 
-1. Renovate proposes the new release in `VERSION`.
-2. Set `SOURCE_REF` to the commit of `v<VERSION>`: `git ls-remote https://github.com/BaaRai/ARTEX.git 'refs/tags/v<VERSION>^{}'`.
-   If the new `Dockerfile` names different base images, update `BASE_IMAGES` to match (the build fails until it does).
+1. Renovate proposes the new release in `VERSION` and `SOURCE_REF`.
+2. If the new `Dockerfile` names different base images, update `BASE_IMAGES` to match (the build fails until it does).
    If upstream now pins its `FROM` lines by digest itself, drop the overrides instead.
 3. Read upstream's release notes for database and flag changes, then wait for the build and test.
 4. After the owner merges, copy the digest from the `main` run summary into the talos deployment.
