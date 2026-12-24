@@ -1,18 +1,18 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Official Hermes Agent plus the coding agents and cluster CLIs its skills call.
-FROM docker.io/nousresearch/hermes-agent:v1.0.4@sha256:d4d5a7ccb8970eb225a094b96e310c3ab72f7ce271d79e9c54e91b5e7bf2bd7b
+FROM docker.io/nousresearch/hermes-agent:v1.1.0@sha256:33935c28e77a282086c6e976adb9887221b846fa7f8ef775a93b8b5d47f0c84e
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_VERSION=2.1.348
+ARG CLAUDE_VERSION=2.1.358
 # renovate: datasource=npm depName=@openai/codex
-ARG CODEX_VERSION=0.178.0
+ARG CODEX_VERSION=0.180.0
 # Antigravity CLI ships via its GCS release manifest (bumped weekly by .github/workflows/bump-agy.yml).
 ARG AGY_VERSION=1.5.30
 ARG AGY_URL=https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/linux-x64/cli_linux_x64.tar.gz
 ARG AGY_SHA512=de52a594377781005cf96e28736e15f9e198abec6c473a366ada3c96072798d37a6327c8af4e6297e9bada5f3a1419c686588d85d09ac59a38335525d99dc868
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
-ARG GH_VERSION=2.107.0
+ARG GH_VERSION=2.108.0
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)$
 ARG KUBECTL_VERSION=1.38.0
 # Downloads are checked against each release's published checksums.
@@ -23,22 +23,22 @@ ARG OMNICTL_VERSION=1.15.2
 ARG TALOSCTL_VERSION=1.15.0
 # hubble reads flows from the cluster's hubble-relay; keep it near the Cilium release.
 # renovate: datasource=github-releases depName=cilium/hubble extractVersion=^v(?<version>.+)$
-ARG HUBBLE_VERSION=1.20.5
+ARG HUBBLE_VERSION=1.20.6
 # helm and kustomize render charts and overlays for GitOps PRs; bun runs the JS repos' installs and tests.
 # renovate: datasource=github-releases depName=helm/helm extractVersion=^v(?<version>.+)$
 ARG HELM_VERSION=4.3.3
 # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/v(?<version>.+)$
 ARG KUSTOMIZE_VERSION=5.8.3
 # renovate: datasource=github-releases depName=oven-sh/bun extractVersion=^bun-v(?<version>.+)$
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 # renovate: datasource=golang-version depName=go
 ARG GO_VERSION=1.27.5
 # renovate: datasource=pypi depName=pytest
 ARG PYTEST_VERSION=9.2.0
 # renovate: datasource=github-tags depName=rust-lang/rustup
-ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_VERSION=1.29.4
 # renovate: datasource=github-releases depName=rust-lang/rust
-ARG RUST_VERSION=1.100.1
+ARG RUST_VERSION=1.101.0
 # /opt/agents/bin goes first so the pinned CLIs win over anything on the data volume.
 # Rust toolchains are read-only in the image; cargo's registry cache lives on the volume.
 ENV PATH=/opt/agents/bin:/opt/rust/cargo/bin:/usr/local/go/bin:${PATH} \
