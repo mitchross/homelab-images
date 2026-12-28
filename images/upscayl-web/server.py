@@ -200,6 +200,7 @@ class Handler(BaseHTTPRequestHandler):
                 except queue.Full:
                     del jobs[job["id"]]
                     raise
+            folder = None  # The queued job owns its files now.
             return self.reply(202, {"id": job["id"]}, headers=[("Connection", "close")])
         except (BadRequest, queue.Full) as exc:
             if folder:
