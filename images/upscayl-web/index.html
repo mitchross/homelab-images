@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upscayl</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#cfcac0, #45423d); --accent: #c2500a; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 900px; padding: 24px 16px 64px; font: 16px/1.5 system-ui, sans-serif;
+         background: light-dark(#faf8f4, #1b1a18); color: light-dark(#1f1d1a, #ece8e1); }
+  h1 { margin: 0; font-size: 1.6rem; }
+  p { margin: 4px 0 20px; }
+  #drop { display: block; border: 2px dashed var(--line); border-radius: 8px; padding: 36px 16px; text-align: center; cursor: pointer; }
+  #drop.over, #drop:focus-within { border-color: var(--accent); }
+  #file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
+  .row label { display: grid; gap: 4px; font-size: .9rem; }
+  select, button, .button { font: inherit; min-height: 44px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); }
+  button, .button { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; text-decoration: none; display: inline-block; }
+  button:disabled { opacity: .5; cursor: default; }
+  progress { width: 100%; height: 12px; accent-color: var(--accent); }
+  #status { min-height: 1.5em; }
+  #pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  figure { margin: 0; } figcaption { font-size: .9rem; margin-bottom: 4px; }
+  img { width: 100%; border: 1px solid var(--line); border-radius: 6px; display: block; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Upscayl</h1>
+<p>Make a picture bigger and sharper. Files stay on this server and are deleted after 30 minutes.</p>
+<form id="form">
+  <label id="drop"><input id="file" type="file" accept="image/png,image/jpeg,image/webp"><span id="name">Drop an image here, paste one, or click to choose</span></label>
+  <div class="row">
+    <label>Model <select id="model"></select></label>
+    <label>Size <select id="scale"><option value="2">2x</option><option value="3">3x</option><option value="4" selected>4x</option></select></label>
+    <label>Save as <select id="format"><option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WebP</option></select></label>
+    <button id="go" disabled>Upscale</button>
+  </div>
+</form>
+<progress id="bar" max="100" value="0" hidden></progress>
+<p id="status" role="status"></p>
+<p><a id="save" class="button" hidden>Download</a></p>
+<div id="pictures">
+  <figure id="beforeBox" hidden><figcaption id="beforeText">Before</figcaption><img id="before" alt="Original image"></figure>
+  <figure id="afterBox" hidden><figcaption id="afterText">After</figcaption><img id="after" alt="Upscaled image"></figure>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let file = null, busy = false, beforeUrl, afterUrl;
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  if (response.ok) return response;
+  const body = await response.json().catch(() => ({}));
+  throw new Error(body.error || 'The server answered ' + response.status);
+}
+
+function choose(picked) {
+  if (!picked || busy) return;
+  file = picked;
+  $('name').textContent = file.name || 'Pasted image';
+  URL.revokeObjectURL(beforeUrl);
+  $('before').src = beforeUrl = URL.createObjectURL(file);
+  $('beforeBox').hidden = false;
+  $('afterBox').hidden = $('save').hidden = true;
+  $('status').textContent = '';
+  $('go').disabled = false;
+}
+
+$('before').onload = () => $('beforeText').textContent = `Before: ${$('before').naturalWidth} x ${$('before').naturalHeight}`;
+$('after').onload = () => $('afterText').textContent = `After: ${$('after').naturalWidth} x ${$('after').naturalHeight}`;
+$('file').onchange = event => choose(event.target.files[0]);
+addEventListener('paste', event => choose([...event.clipboardData.files][0]));
+addEventListener('dragover', event => { event.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', () => $('drop').classList.remove('over'));
+addEventListener('drop', event => { event.preventDefault(); $('drop').classList.remove('over'); choose(event.dataTransfer.files[0]); });
+
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  if (!file || busy) return;
+  busy = true;
+  $('go').disabled = true;
+  $('afterBox').hidden = $('save').hidden = true;
+  $('bar').hidden = false;
+  $('bar').value = 0;
+  $('status').textContent = 'Uploading';
+  const format = $('format').value, scale = $('scale').value;
+  try {
+    const query = new URLSearchParams({ model: $('model').value, scale, format });
+    const { id } = await (await api('/api/jobs?' + query, { method: 'POST', body: file })).json();
+    let job;
+    do {
+      await new Promise(done => setTimeout(done, 1000));
+      job = await (await api('/api/jobs/' + id)).json();
+      $('bar').value = job.progress;
+      $('status').textContent = job.state === 'queued' ? 'Waiting for the image ahead of yours' : `Upscaling: ${Math.round(job.progress)}%`;
+    } while (job.state === 'queued' || job.state === 'running');
+    if (job.state === 'failed') throw new Error(job.error);
+    const result = await (await api(`/api/jobs/${id}/result`)).blob();
+    URL.revokeObjectURL(afterUrl);
+    $('after').src = $('save').href = afterUrl = URL.createObjectURL(result);
+    $('save').download = (file.name || 'image').replace(/\.[^.]+$/, '') + `-${scale}x.${format}`;
+    $('afterBox').hidden = $('save').hidden = false;
+    $('status').textContent = `Done in ${job.seconds} seconds`;
+  } catch (error) {
+    $('status').textContent = error.message;
+  }
+  $('bar').hidden = true;
+  $('go').disabled = false;
+  busy = false;
+};
+
+api('/api/models').then(response => response.json()).then(models => {
+  for (const model of models) $('model').add(new Option(model.name, model.id));
+}).catch(error => $('status').textContent = error.message);
+</script>
+</body>
+</html>
