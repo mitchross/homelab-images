@@ -35,10 +35,13 @@ TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
 PROGRESS = re.compile(rb"(\d+(?:\.\d+)?)%")
 
 Image.MAX_IMAGE_PIXELS = MAX_OUTPUT_PIXELS
-WORK = Path(tempfile.mkdtemp(prefix="upscayl-"))
+WORK = Path(tempfile.gettempdir()) / "upscayl-web"
 jobs = {}
 jobs_lock = threading.Lock()
 pending = queue.Queue(maxsize=4)
+# Decoding a large upload takes a lot of memory, so only one runs at a time.
+preparing = threading.BoundedSemaphore(1)
+worker_thread = None
 
 
 class BadRequest(Exception):
@@ -95,7 +98,10 @@ def worker():
             job["state"] = "failed"
         job["seconds"] = round(time.time() - started, 1)
         job["finished"] = time.time()
-        job["input"].unlink(missing_ok=True)
+        try:
+            job["input"].unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"job {job['id']} cleanup failed: {exc}", flush=True)
         print(f"job {job['id']} {job['state']} {job['model']} x{job['scale']} {job['seconds']}s", flush=True)
 
 
@@ -135,7 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             return self.reply(200, INDEX.read_bytes(), "text/html; charset=utf-8")
         if path == "/healthz":
-            return self.reply(200, {"ok": True})
+            alive = worker_thread is not None and worker_thread.is_alive()
+            return self.reply(200 if alive else 503, {"ok": alive})
         if path == "/api/models":
             return self.reply(200, [{"id": k, "name": v} for k, v in MODELS.items()])
         match = re.fullmatch(r"/api/jobs/([0-9a-f]{32})(/result)?", path)
@@ -148,10 +155,17 @@ class Handler(BaseHTTPRequestHandler):
         if job["state"] != "done":
             return self.reply(409, {"error": "Not finished"})
         try:
-            data = job["output"].read_bytes()
+            result = job["output"].open("rb")
         except FileNotFoundError:
             return self.reply(404, {"error": "Not found"})
-        return self.reply(200, data, TYPES[job["format"]])
+        with result:
+            self.send_response(200)
+            self.send_header("Content-Type", TYPES[job["format"]])
+            self.send_header("Content-Length", str(os.fstat(result.fileno()).st_size))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            shutil.copyfileobj(result, self.wfile, 256 * 1024)
 
     def do_POST(self):
         self.close_connection = True
@@ -159,6 +173,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path != "/api/jobs":
             return self.reply(404, {"error": "Not found"}, headers=[("Connection", "close")])
         folder = None
+        locked = False
         try:
             query = {k: v[0] for k, v in parse_qs(url.query).items()}
             model = query.get("model", "upscayl-standard-4x")
@@ -169,7 +184,8 @@ class Handler(BaseHTTPRequestHandler):
             length = self.headers.get("Content-Length", "")
             if not length.isdigit() or not 0 < int(length) <= MAX_BYTES:
                 raise BadRequest("Send one image of up to 50 MB.")
-            if pending.full():
+            locked = preparing.acquire(timeout=30)
+            if not locked or pending.full():
                 raise queue.Full
             data = self.rfile.read(int(length))
             folder = Path(tempfile.mkdtemp(dir=WORK))
@@ -191,10 +207,21 @@ class Handler(BaseHTTPRequestHandler):
             busy = isinstance(exc, queue.Full)
             message = "Too many images are waiting. Try again soon." if busy else str(exc)
             return self.reply(429 if busy else 400, {"error": message}, headers=[("Connection", "close")])
+        except OSError:
+            if folder:
+                shutil.rmtree(folder, ignore_errors=True)
+            raise
+        finally:
+            if locked:
+                preparing.release()
 
 
 if __name__ == "__main__":
-    threading.Thread(target=worker, daemon=True).start()
+    # /tmp survives a container restart, so clear what the last process left behind.
+    shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir(mode=0o700)
+    worker_thread = threading.Thread(target=worker, daemon=True)
+    worker_thread.start()
     threading.Thread(target=cleaner, daemon=True).start()
     print(f"listening on {PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

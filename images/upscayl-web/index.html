@@ -57,6 +57,13 @@ async function api(path, options) {
   throw new Error(body.error || 'The server answered ' + response.status);
 }
 
+function clearResult() {
+  URL.revokeObjectURL(afterUrl);
+  $('after').removeAttribute('src');
+  $('save').removeAttribute('href');
+  $('afterBox').hidden = $('save').hidden = true;
+}
+
 function choose(picked) {
   if (!picked || busy) return;
   file = picked;
@@ -64,7 +71,7 @@ function choose(picked) {
   URL.revokeObjectURL(beforeUrl);
   $('before').src = beforeUrl = URL.createObjectURL(file);
   $('beforeBox').hidden = false;
-  $('afterBox').hidden = $('save').hidden = true;
+  clearResult();
   $('status').textContent = '';
   $('go').disabled = false;
 }
@@ -82,7 +89,7 @@ $('form').onsubmit = async event => {
   if (!file || busy) return;
   busy = true;
   $('go').disabled = true;
-  $('afterBox').hidden = $('save').hidden = true;
+  clearResult();
   $('bar').hidden = false;
   $('bar').value = 0;
   $('status').textContent = 'Uploading';
@@ -99,7 +106,6 @@ $('form').onsubmit = async event => {
     } while (job.state === 'queued' || job.state === 'running');
     if (job.state === 'failed') throw new Error(job.error);
     const result = await (await api(`/api/jobs/${id}/result`)).blob();
-    URL.revokeObjectURL(afterUrl);
     $('after').src = $('save').href = afterUrl = URL.createObjectURL(result);
     $('save').download = (file.name || 'image').replace(/\.[^.]+$/, '') + `-${scale}x.${format}`;
     $('afterBox').hidden = $('save').hidden = false;

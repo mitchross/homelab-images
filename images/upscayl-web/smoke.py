@@ -9,6 +9,7 @@ import urllib.request
 from PIL import Image
 
 BASE = sys.argv[1].rstrip("/")
+EXPECTED = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
 
 
 def call(path, data=None):
@@ -53,8 +54,10 @@ for model, scale, kind, data in cases:
             break
         time.sleep(0.5)
     assert job["state"] == "done", job
-    status, body = call(f"/api/jobs/{job_id}/result")
+    with urllib.request.urlopen(f"{BASE}/api/jobs/{job_id}/result", timeout=60) as response:
+        content_type, body = response.headers["Content-Type"], response.read()
     result = Image.open(io.BytesIO(body))
+    assert content_type == Image.MIME[result.format] == EXPECTED[kind], (content_type, result.format)
     result.load()
     assert result.size == (64 * scale, 48 * scale), result.size
     assert result.convert("L").getextrema()[1] > 128, "blank result"
