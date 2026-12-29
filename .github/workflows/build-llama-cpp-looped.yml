@@ -1,0 +1,46 @@
+name: Build looped Qwen4 llama.cpp image
+on:
+  pull_request:
+    paths: ['images/llama-cpp-looped/**', 'scripts/test-llama-cpp-looped.sh', '.github/workflows/build-llama-cpp-looped.yml']
+  push:
+    branches: [main]
+    paths: ['images/llama-cpp-looped/**', 'scripts/test-llama-cpp-looped.sh', '.github/workflows/build-llama-cpp-looped.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: llama-cpp-looped-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  IMAGE: ghcr.io/mitchross/llama-cpp-looped:sha-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: images/llama-cpp-looped
+          platforms: linux/amd64
+          load: true
+          tags: ${{ env.IMAGE }}
+      - name: Test as the runtime user
+        run: bash scripts/test-llama-cpp-looped.sh "$IMAGE"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          docker push "$IMAGE"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          echo "Published: \`${IMAGE}@${digest#*@}\`" >> "$GITHUB_STEP_SUMMARY"
