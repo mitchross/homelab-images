@@ -8,6 +8,7 @@ Container images for mitchross's homelab. Each image has its own README.
 | `ghcr.io/mitchross/wyze-lake`: native Cam Pan v4 video to RTSP | [images/wyze-lake](images/wyze-lake/README.md) |
 | `ghcr.io/mitchross/strata`: Strata LLM server, CUDA sm_86 | [images/strata](images/strata/README.md) |
 | `ghcr.io/mitchross/llama-cpp`: mainline llama.cpp server, CUDA sm_86 | [images/llama-cpp](images/llama-cpp/README.md) |
+| `ghcr.io/mitchross/llama-cpp-looped`: patched llama.cpp server for looped Qwen4 | [images/llama-cpp-looped](images/llama-cpp-looped/README.md) |
 | `ghcr.io/mitchross/fio`: pinned fio storage benchmark with jq | [images/fio](images/fio/README.md) |
 | `ghcr.io/mitchross/arc-runner-rust`: ARC GitHub Actions runner with Rust, sccache and protoc | [images/arc-runner-rust](images/arc-runner-rust/README.md) |
 | `ghcr.io/mitchross/artex`: upstream ARTEX security agent platform at a pinned release | [images/artex](images/artex/README.md) |
