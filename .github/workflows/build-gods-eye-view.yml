@@ -1,0 +1,127 @@
+name: Build God's Eye View image
+on:
+  pull_request:
+    paths: ['images/gods-eye-view/**', 'scripts/test-gods-eye-view.sh', '.github/workflows/build-gods-eye-view.yml']
+  push:
+    branches: [main]
+    paths: ['images/gods-eye-view/**', 'scripts/test-gods-eye-view.sh', '.github/workflows/build-gods-eye-view.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gods-eye-view-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  IMAGE: ghcr.io/mitchross/gods-eye-view
+  IMAGE_DIR: images/gods-eye-view
+  UPSTREAM: bilawalsidhu/gods-eye-view
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate pins
+        id: meta
+        run: |
+          set -euo pipefail
+          read -r source_ref source_tag < "$IMAGE_DIR/SOURCE_REF"
+          [[ "$source_ref" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$source_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${source_tag#v}"
+          # The last line is the peeled commit (^{}) for an annotated tag, or the commit itself for a lightweight one.
+          tag_sha="$(git ls-remote "https://github.com/$UPSTREAM.git" "refs/tags/$source_tag" "refs/tags/$source_tag^{}" | tail -n1 | cut -f1)"
+          [[ "$tag_sha" == "$source_ref" ]] || { echo "tag $source_tag is ${tag_sha:-missing}, SOURCE_REF is $source_ref"; exit 1; }
+          publish=false
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then publish=true; fi
+          printf 'publish=%s\nsource_ref=%s\ntag=%s\n' "$publish" "$source_ref" "$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        if: steps.meta.outputs.publish == 'true' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check immutable tag
+        id: exists
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Only a registry "not found" means absent; auth, network or other errors stop the publish.
+          if out="$(docker buildx imagetools inspect "$IMAGE:$TAG" 2>&1)"; then
+            digest="$(awk '$1 == "Digest:" { print $2; exit }' <<< "$out")"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            printf 'digest=%s\nexists=true\n' "$digest" >> "$GITHUB_OUTPUT"
+          elif grep -qiE "$IMAGE:$TAG: not found|manifest unknown|name unknown" <<< "$out"; then
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          else
+            echo "$out"
+            echo "::error::cannot tell whether $IMAGE:$TAG exists; refusing to publish"
+            exit 1
+          fi
+      - name: Checkout upstream at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ steps.meta.outputs.source_ref }}
+          path: upstream-src
+          persist-credentials: false
+      # One build for every run: the image the next steps test is the image they push.
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: upstream-src
+          file: upstream-src/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          # source must be this repo: GHCR links the package to it. Upstream goes in url.
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.url=https://github.com/${{ env.UPSTREAM }}
+            org.opencontainers.image.revision=${{ steps.meta.outputs.source_ref }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.tag }}
+            org.opencontainers.image.licenses=MIT
+          cache-from: type=registry,ref=ghcr.io/mitchross/gods-eye-view:buildcache
+          cache-to: ${{ steps.meta.outputs.publish == 'true' && 'type=registry,ref=ghcr.io/mitchross/gods-eye-view:buildcache,mode=max,image-manifest=true,oci-mediatypes=true' || '' }}
+      - name: Test read-only as the deployment user
+        id: tested
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          echo "id=$(docker image inspect -f '{{.Id}}' "$IMAGE:$TAG")" >> "$GITHUB_OUTPUT"
+          bash scripts/test-gods-eye-view.sh "$IMAGE:$TAG"
+      - name: Publish tested image
+        if: steps.meta.outputs.publish == 'true' && steps.exists.outputs.exists == 'false'
+        id: push
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          TESTED_ID: ${{ steps.tested.outputs.id }}
+        run: |
+          set -euo pipefail
+          [[ "$(docker image inspect -f '{{.Id}}' "$IMAGE:$TAG")" == "$TESTED_ID" ]]
+          docker push "$IMAGE:$TAG" | tee /tmp/push.log
+          digest="$(grep -oE 'digest: sha256:[0-9a-f]{64}' /tmp/push.log | tail -n1 | cut -d' ' -f2)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          remote="$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '$1 == "Digest:" { print $2; exit }')"
+          [[ "$remote" == "$digest" ]] || { echo "registry has $remote, pushed $digest"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Report image digest
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          BUILT_DIGEST: ${{ steps.push.outputs.digest }}
+          EXISTING_DIGEST: ${{ steps.exists.outputs.digest }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          digest="${BUILT_DIGEST:-$EXISTING_DIGEST}"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          note=''
+          if [[ -z "$BUILT_DIGEST" ]]; then note=' (tag already existed; this build was tested, not pushed)'; fi
+          printf 'Published: `%s:%s@%s`%s\n' "$IMAGE" "$TAG" "$digest" "$note" >> "$GITHUB_STEP_SUMMARY"
