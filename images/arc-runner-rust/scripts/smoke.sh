@@ -7,6 +7,9 @@ done
 test "$(id -un)" = runner
 test -x /home/runner/run.sh && test -d /home/runner/externals
 test -f /usr/include/google/protobuf/timestamp.proto
+/home/runner/externals/node24/bin/node -e 'require("node:assert").strictEqual(process.platform, "linux")'
+docker --version
+docker buildx version
 rustc --version
 cargo clippy --version
 cargo fmt --version
@@ -17,6 +20,12 @@ test -w "$(rustup show home)"
 work=$(mktemp -d)
 trap 'sccache --stop-server >/dev/null 2>&1 || true; rm -r "$work"' EXIT
 cd "$work"
+printf 'target "default" { context = "." }\n' | docker buildx bake --print -f - | jq -e '.target.default.context == "."' >/dev/null
+# Exercise the Linux userspace headers and native linker used by Rust build scripts.
+printf '%s\n' '#include <linux/limits.h>' 'int path_limit(void) { return PATH_MAX; }' | cc -x c -c -o limit.o -
+printf '%s\n' 'unsafe extern "C" { fn path_limit() -> i32; }' 'fn main() { assert!(unsafe { path_limit() } > 0); }' \
+  | rustc -C link-arg=limit.o -o native -
+./native
 # A repo pinning the baked toolchain must not trigger a download.
 printf '[toolchain]\nchannel = "%s"\ncomponents = ["clippy", "rustfmt"]\nprofile = "minimal"\n' \
   "$(rustc --version | cut -d' ' -f2)" > rust-toolchain.toml
