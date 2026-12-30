@@ -87,6 +87,16 @@
       ]
     },
     {
+      "description": "God's Eye View moves fast and has no login: review each release, never automerge.",
+      "matchDepNames": ["gods-eye-view-upstream"],
+      "groupName": "gods-eye-view upstream",
+      "dependencyDashboardApproval": true,
+      "automerge": false,
+      "prBodyNotes": [
+        "After the image publishes, bump the talos deployment with the digest from the main run summary."
+      ]
+    },
+    {
       "description": "sccache publishes a bare-hash .sha256 file, so Renovate cannot update the pinned tarball hash itself.",
       "matchDepNames": [
         "mozilla/sccache"
@@ -151,6 +161,16 @@
       "matchStrings": ["^(?<currentDigest>[0-9a-f]{40}) (?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s*$"],
       "depNameTemplate": "artex-upstream",
       "packageNameTemplate": "BaaRai/ARTEX",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "Move the God's Eye View commit and release tag together.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^images/gods-eye-view/SOURCE_REF$/"],
+      "matchStrings": ["^(?<currentDigest>[0-9a-f]{40}) (?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s*$"],
+      "depNameTemplate": "gods-eye-view-upstream",
+      "packageNameTemplate": "bilawalsidhu/gods-eye-view",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver"
     },

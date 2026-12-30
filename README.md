@@ -12,6 +12,7 @@ Container images for mitchross's homelab. Each image has its own README.
 | `ghcr.io/mitchross/fio`: pinned fio storage benchmark with jq | [images/fio](images/fio/README.md) |
 | `ghcr.io/mitchross/arc-runner-rust`: ARC GitHub Actions runner with Rust, sccache and protoc | [images/arc-runner-rust](images/arc-runner-rust/README.md) |
 | `ghcr.io/mitchross/artex`: upstream ARTEX security agent platform at a pinned release | [images/artex](images/artex/README.md) |
+| `ghcr.io/mitchross/gods-eye-view`: upstream God's Eye View globe at a pinned release | [images/gods-eye-view](images/gods-eye-view/README.md) |
 | `ghcr.io/mitchross/upscayl-web`: web page around the Upscayl image upscaler | [images/upscayl-web](images/upscayl-web/README.md) |
 
 | Folder | Holds |
