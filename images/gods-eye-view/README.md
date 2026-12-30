@@ -40,7 +40,7 @@ It does not call live data feeds or draw the globe.
 | User | `1000:1000` |
 | Port | `4173`. Probe `/`. |
 | Writable paths | `/tmp`, `/app/.gev-cache`, `/app/.gev-logs`, `/app/node_modules/.vite`, `/app/node_modules/.vite-temp`. All disposable. |
-| `GEV_ALLOWED_HOSTS` | The hostname you serve it on. Other names get 403. |
+| `GEV_ALLOWED_HOSTS` | The hostname you serve it on. Other names get 403, but IP addresses and `localhost` always work, so this is not access control. |
 | `GEV_KEY_SETUP_TRUSTED_PEERS` | Set `none` in a cluster, so the pod gateway cannot open Provider Settings. |
 | Secrets | None required. Provider keys are optional environment variables. |
 

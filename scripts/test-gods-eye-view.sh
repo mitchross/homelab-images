@@ -5,7 +5,7 @@ host=gods-eye-view.example.test
 # Same identity, read-only root and writable paths as the deployment.
 own=uid=1000,gid=1000,mode=0755
 id=$(docker run -d --user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges --memory 2g \
-  --tmpfs /tmp:mode=1777 --tmpfs "/app/.gev-cache:$own" --tmpfs "/app/.gev-logs:$own" \
+  --tmpfs /tmp:mode=1777 --tmpfs "/home/node:$own" --tmpfs "/app/.gev-cache:$own" --tmpfs "/app/.gev-logs:$own" \
   --tmpfs "/app/node_modules/.vite:$own" --tmpfs "/app/node_modules/.vite-temp:$own" \
   -e "GEV_ALLOWED_HOSTS=$host" -e GEV_KEY_SETUP_TRUSTED_PEERS=none -e OPENSKY_AUTH_MODE=anon \
   -p 127.0.0.1:4173:4173 "$image")
