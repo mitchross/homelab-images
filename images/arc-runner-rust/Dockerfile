@@ -13,7 +13,7 @@ ARG SCCACHE_SHA256=14a7dbbc66390341a5107c442d01e2c79b384d9730eaa5e480c7fbb75133f
 # renovate: datasource=github-releases depName=mozilla/sccache extractVersion=^v(?<version>.+)$
 ARG SCCACHE_VERSION=0.23.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      build-essential cmake pkg-config protobuf-compiler libprotobuf-dev \
+      build-essential cmake pkg-config protobuf-compiler libprotobuf-dev login passwd \
     && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" -o /tmp/sccache.tgz \
     && echo "${SCCACHE_SHA256}  /tmp/sccache.tgz" | sha256sum -c - \
