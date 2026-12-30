@@ -14,6 +14,7 @@ Container images for mitchross's homelab. Each image has its own README.
 | `ghcr.io/mitchross/artex`: upstream ARTEX security agent platform at a pinned release | [images/artex](images/artex/README.md) |
 | `ghcr.io/mitchross/gods-eye-view`: upstream God's Eye View globe at a pinned release | [images/gods-eye-view](images/gods-eye-view/README.md) |
 | `ghcr.io/mitchross/upscayl-web`: web page around the Upscayl image upscaler | [images/upscayl-web](images/upscayl-web/README.md) |
+| `ghcr.io/mitchross/smartctl-exporter`: upstream smartctl_exporter with the SCSI descriptor fix | [images/smartctl-exporter](images/smartctl-exporter/README.md) |
 
 | Folder | Holds |
 | --- | --- |
