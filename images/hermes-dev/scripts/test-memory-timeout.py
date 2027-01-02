@@ -54,7 +54,7 @@ class MemoryTimeoutTests(unittest.TestCase):
         return agent._memory_manager
 
     def test_slow_current_turn_recall_survives_the_configured_bound(self):
-        with patch("agent.memory_manager._EXTERNAL_PREFETCH_TIMEOUT_S", 0.01):
+        with patch("agent.memory_manager.manager._EXTERNAL_PREFETCH_TIMEOUT_S", 0.01):
             manager = self.initialize(0.2)
             agent = SimpleNamespace(_memory_manager=manager, session_id="fresh", _user_turn_count=1,
                                     _emit_status=lambda _: None)
@@ -65,7 +65,7 @@ class MemoryTimeoutTests(unittest.TestCase):
         self.assertTrue(wire.startswith(query))
 
     def test_unconfigured_bound_still_times_out(self):
-        with patch("agent.memory_manager._EXTERNAL_PREFETCH_TIMEOUT_S", 0.01):
+        with patch("agent.memory_manager.manager._EXTERNAL_PREFETCH_TIMEOUT_S", 0.01):
             manager = self.initialize()
             self.assertEqual(manager.prefetch_all("Radar NG project history"), "")
 
@@ -73,11 +73,11 @@ class MemoryTimeoutTests(unittest.TestCase):
         for value in (None, "bad", 0, -1, float("inf"), float("nan"), [], True):
             with self.subTest(value=value):
                 manager = self.initialize(value)
-                self.assertEqual(manager._external_prefetch_timeout, 8.0)
+                self.assertEqual(manager._prefetch.timeout, 8.0)
 
     def test_string_value_and_reused_manager(self):
         manager = self.initialize("125")
-        self.assertEqual(manager._external_prefetch_timeout, 125.0)
+        self.assertEqual(manager._prefetch.timeout, 125.0)
         agent = SimpleNamespace(enabled_toolsets=[], disabled_toolsets=[])
         with patch("agent.memory_manager_tools.inject_memory_provider_tools"), \
              patch("agent.safe_worker_policy.safe_worker_enabled", return_value=False):
